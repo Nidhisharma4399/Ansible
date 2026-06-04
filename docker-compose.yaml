@@ -1,0 +1,63 @@
+version: '3'
+
+services:
+
+  server1:
+    image: ubuntu:22.04
+    container_name: server1
+    hostname: server1
+    command: >
+      bash -c "
+      apt update &&
+      DEBIAN_FRONTEND=noninteractive apt install -y \
+      openssh-server \
+      python3 \
+      sudo &&
+      mkdir -p /var/run/sshd &&
+      echo 'root:root123' | chpasswd &&
+      sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config &&
+      sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/' /etc/ssh/sshd_config &&
+      /usr/sbin/sshd -D
+      "
+    ports:
+      - "2221:22"
+
+  server2:
+    image: ubuntu:22.04
+    container_name: server2
+    hostname: server2
+    command: >
+      bash -c "
+      apt update &&
+      DEBIAN_FRONTEND=noninteractive apt install -y \
+      openssh-server \
+      python3 \
+      sudo &&
+      mkdir -p /var/run/sshd &&
+      echo 'root:root123' | chpasswd &&
+      sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config &&
+      sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/' /etc/ssh/sshd_config &&
+      /usr/sbin/sshd -D
+      "
+    ports:
+      - "2222:22"
+
+  server3:
+    image: ubuntu:22.04
+    container_name: server3
+    hostname: server3
+    command: >
+      bash -c "
+      apt update &&
+      DEBIAN_FRONTEND=noninteractive apt install -y \
+      openssh-server \
+      python3 \
+      sudo &&
+      mkdir -p /var/run/sshd &&
+      echo 'root:root123' | chpasswd &&
+      sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config &&
+      sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/' /etc/ssh/sshd_config &&
+      /usr/sbin/sshd -D
+      "
+    ports:
+      - "2223:22"

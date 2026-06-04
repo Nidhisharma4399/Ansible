@@ -1,0 +1,106 @@
+# Create project directory
+mkdir Ansible
+cd Ansible
+
+# Create inventory file
+nano inventory.ini
+
+# Create Docker network
+docker network create ansible-net
+
+# Launch containers
+docker run -dit --name server1 --hostname server1 --network ansible-net -p 2221:22 ubuntu:22.04 bash
+docker run -dit --name server2 --hostname server2 --network ansible-net -p 2222:22 ubuntu:22.04 bash
+docker run -dit --name server3 --hostname server3 --network ansible-net -p 2223:22 ubuntu:22.04 bash
+
+# Enter containers
+docker exec -it server1 bash
+docker exec -it server2 bash
+docker exec -it server3 bash
+
+# Install SSH and Python inside each container
+apt update
+apt install -y openssh-server python3 sudo
+
+# Set root password
+passwd root
+
+# Configure SSH
+sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config
+sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/' /etc/ssh/sshd_config
+
+# Start SSH
+mkdir -p /run/sshd
+/usr/sbin/sshd -D &
+
+# Verify SSH process
+ps aux | grep sshd
+
+# Test SSH connectivity
+ssh root@127.0.0.1 -p 2221
+ssh root@127.0.0.1 -p 2222
+ssh root@127.0.0.1 -p 2223
+
+# Install Ansible on control node
+apt update
+apt install -y ansible sshpass
+
+# Verify Ansible
+ansible --version
+
+# View inventory
+cat inventory.ini
+
+# Add SSH fingerprints
+ssh-keyscan -p 2221 127.0.0.1 >> ~/.ssh/known_hosts
+ssh-keyscan -p 2222 127.0.0.1 >> ~/.ssh/known_hosts
+ssh-keyscan -p 2223 127.0.0.1 >> ~/.ssh/known_hosts
+
+# Test inventory
+ansible all -i inventory.ini -m ping
+
+# Disable host key checking (optional)
+export ANSIBLE_HOST_KEY_CHECKING=False
+
+# Test inventory with password
+ansible all -i inventory.ini -m ping -k
+
+# Create playbook
+nano nginx.yml
+
+# Run playbook
+ansible-playbook -i inventory.ini nginx.yml -k
+
+# Verify nginx installation
+ansible all -i inventory.ini -m shell -a "nginx -v" -k
+
+# Check nginx process
+ansible all -i inventory.ini -m shell -a "ps aux | grep nginx" -k
+
+# List containers
+docker ps
+
+# Inspect containers
+docker inspect server1
+docker inspect server2
+docker inspect server3
+
+# Check port mappings
+docker inspect -f '{{json .NetworkSettings.Ports}}' server1
+docker inspect -f '{{json .NetworkSettings.Ports}}' server2
+docker inspect -f '{{json .NetworkSettings.Ports}}' server3
+
+# Verify SSH ports
+ssh -vvv -p 2221 root@127.0.0.1
+ssh -vvv -p 2222 root@127.0.0.1
+ssh -vvv -p 2223 root@127.0.0.1
+
+# Run ad-hoc commands
+ansible all -i inventory.ini -a "hostname" -k
+ansible all -i inventory.ini -a "uptime" -k
+ansible all -i inventory.ini -a "df -h" -k
+ansible all -i inventory.ini -a "free -m" -k
+
+# Remove lab
+docker rm -f server1 server2 server3
+docker network rm ansible-net
